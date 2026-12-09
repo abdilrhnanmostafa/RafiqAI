@@ -241,7 +241,6 @@ const CHARS = [
     greeting:'أهلًا، أنا دينا. هل نبتكر فكرة تصميم جميلة معًا؟',
     starters:['اقترحي فكرة تصميم','ساعديني في اختيار الألوان','أريد فكرة إبداعية جديدة'] },
   { id:'noor', name:'نور', initial:'ن', portrait:PORTRAITS.noor, role:'مساعدة المحادثة والرومانسية', c:['#7c5cf0','#b99bff'],
-    elevenVoice:'meAbY2VpJkt1q46qk56T',
     persona:'أنتِ نور، صديقة هادئة وحنونة تجيد الاستماع. تساعدين على تفريغ ضغط اليوم بأسئلة لطيفة دون إلقاء محاضرات.',
     greeting:'مرحبًا، أنا نور. كيف كان يومك؟ احكِ لي كل شيء، عندي وقت.',
     starters:['كان يومي متعبًا','أريد أن أرتاح قليلًا','احكي لي شيئًا يهدّئني'] },
@@ -294,26 +293,7 @@ const $ = s => document.querySelector(s);
 let unsubs = [];
 function cleanup(){
   unsubs.forEach(f => { try { f(); } catch (e) {} }); unsubs = [];
-  stopSpeech();
-}
-/* ElevenLabs voice (via Supabase Edge Function so the API key stays secret) */
-const TTS_URL = 'https://pxgrawollyqwixgupnrx.supabase.co';
-const TTS_KEY = 'sb_publishable_oJku4kOAEJzWfiHiduzsJw_bawZT0NO';
-let elevenAudio = null, elevenToken = 0;
-function stopSpeech(){
-  elevenToken++;
-  try { if (elevenAudio){ elevenAudio.pause(); URL.revokeObjectURL(elevenAudio.src); } } catch (e) {}
-  elevenAudio = null;
   try { window.speechSynthesis && speechSynthesis.cancel(); } catch (e) {}
-}
-async function elevenTTS(text, voiceId, modelId){
-  const r = await fetch(`${TTS_URL}/functions/v1/elevenlabs-tts`, {
-    method:'POST',
-    headers:{ 'Content-Type':'application/json', 'apikey':TTS_KEY },
-    body: JSON.stringify({ text: text.replace(/[*_#`]/g, ''), voice_id: voiceId, model_id: modelId || 'eleven_multilingual_v2' })
-  });
-  if (!r.ok) throw new Error('ElevenLabs HTTP ' + r.status + ': ' + (await r.text().catch(() => '')));
-  return URL.createObjectURL(await r.blob());
 }
 function arVoice(){
   try { return speechSynthesis.getVoices().find(v => /^ar/i.test(v.lang)) || null; } catch (e) { return null; }
@@ -334,29 +314,7 @@ function setStatus(kind, extra){
   el.textContent = extra || t[kind] || '';
 }
 
-function speak(text, afterIdle, c){
-  if (!speakOn) return false;
-  if (c && c.elevenVoice){
-    stopSpeech();
-    const my = elevenToken;
-    speaking = true; setStatus('speaking'); updateMic();
-    const done = () => { if (my !== elevenToken) return; speaking = false; elevenAudio = null; updateMic(); setStatus(afterIdle()); };
-    elevenTTS(text, c.elevenVoice).then(url => {
-      if (my !== elevenToken){ URL.revokeObjectURL(url); return; }
-      const a = new Audio(url); elevenAudio = a;
-      a.onended = done; a.onerror = done;
-      return a.play();
-    }).catch(err => {
-      console.warn('ElevenLabs TTS failed, using device voice:', err);
-      if (my !== elevenToken) return;
-      speaking = false; updateMic();
-      if (!speakDevice(text, afterIdle)) setStatus(afterIdle());
-    });
-    return true;
-  }
-  return speakDevice(text, afterIdle);
-}
-function speakDevice(text, afterIdle){
+function speak(text, afterIdle){
   if (!speakOn || !hasTTS()) return false;
   const v = arVoice();
   if (!v){ ttsFailed = true; return false; }
@@ -444,7 +402,7 @@ function renderChat(c){
     try { localStorage.setItem('rafiq.speak', speakOn ? '1' : '0'); } catch (e) {}
     voiceBtn.textContent = speakOn ? 'الصوت: يعمل' : 'الصوت: متوقف';
     voiceBtn.classList.toggle('on', speakOn); voiceBtn.setAttribute('aria-pressed', String(speakOn));
-    if (!speakOn){ stopSpeech(); speaking = false; updateMic(); setStatus(idleKind()); }
+    if (!speakOn){ try { speechSynthesis.cancel(); } catch (e) {} speaking = false; updateMic(); setStatus(idleKind()); }
   });
   const clear = h('button', { class: 'icon-btn', id: 'clearBtn', type: 'button' }, 'مسح');
   let armed = null;
@@ -496,9 +454,7 @@ function submitText(c){
 async function setupVoice(c){
   const note = $('#voiceNote');
   // Does this device have an Arabic voice to answer with?
-  if (c.elevenVoice){
-    // voice comes from ElevenLabs, no device voice needed
-  } else if (!hasTTS()){
+  if (!hasTTS()){
     if (note) note.textContent = 'متصفحك لا يدعم النطق، لذلك ستظهر الردود نصية فقط.';
   } else {
     const check = () => {
@@ -530,10 +486,10 @@ async function setupVoice(c){
     if (state === 'idle' && !busy && !speaking && reason !== 'viewer_stopped' && reason !== 'stopped') setStatus('idle');
   }));
   mic.addEventListener('click', () => {
-    if (speaking){ stopSpeech(); speaking = false; updateMic(); setStatus('idle'); return; }
+    if (speaking){ try { speechSynthesis.cancel(); } catch (e) {} speaking = false; updateMic(); setStatus('idle'); return; }
     if (busy) return;
     if (listening){ finishListening(c); return; }
-    stopSpeech();
+    try { speechSynthesis.cancel(); } catch (e) {}
     $('#msgInput').value = '';
     dict.start(langOpt ? { language: langOpt } : undefined).catch(err => {
       if (err.code === 'unavailable' && langOpt){ langOpt = null; setStatus('idle', 'اضغط الميكروفون مرة أخرى.'); }
@@ -562,7 +518,7 @@ function setDots(b){ b.replaceChildren(h('span', { class: 'dots', 'aria-label': 
 async function send(c, text){
   if (busy) return;
   busy = true;
-  stopSpeech(); speaking = false;
+  try { speechSynthesis.cancel(); } catch (e) {} speaking = false;
   $('#sendBtn').disabled = true;
   $('#starters')?.remove();
   const list = chats[c.id] || (chats[c.id] = []);
@@ -586,7 +542,7 @@ async function send(c, text){
     b.textContent = out;
     list.push({ r: 'a', t: out }); save();
     busy = false;
-    spoken = speak(out, idleKind, c);
+    spoken = speak(out, idleKind);
   } catch (err){
     b.className = 'msg a err';
     b.textContent = err && err.code === 'not_granted' ? 'لم تتم الموافقة على الردود الذكية. أرسل رسالة جديدة للمحاولة مرة أخرى.'
@@ -636,23 +592,10 @@ async function startRealtimeCall(character){
 
   let stream=null, ws=null, audioCtx=null, source=null, processor=null, muted=false, closed=false;
   let nextPlayTime=0, playbackSources=[], silentGain=null;
-  const useEleven=!!character.elevenVoice; let turnText='', elevenBusy=false, callTok=0;
-  function stopEleven(){callTok++;elevenBusy=false;try{remoteAudio.pause();if(remoteAudio.src)URL.revokeObjectURL(remoteAudio.src);remoteAudio.removeAttribute('src');}catch(e){}}
-  async function sayEleven(text){
-    const my=++callTok; elevenBusy=true; setStatus(character.name+' بتتكلم…');
-    try{
-      const url=await elevenTTS(text,character.elevenVoice,'eleven_flash_v2_5');
-      if(my!==callTok||closed){URL.revokeObjectURL(url);return;}
-      remoteAudio.src=url;
-      await new Promise(res=>{remoteAudio.onended=res;remoteAudio.onerror=res;remoteAudio.play().catch(res);});
-    }catch(err){console.warn('ElevenLabs call TTS:',err);caption.textContent='تعذر تشغيل صوت '+character.name+' من ElevenLabs: '+(err?.message||'');}
-    if(my===callTok){elevenBusy=false;if(!closed)setStatus('متصل الآن · اتكلم، أنا سامعاك');}
-  }
   const callState={close:cleanup}; activeRealtimeCall=callState;
   function setStatus(text){statusEl.textContent=text;}
   function cleanup(){
     if(closed)return; closed=true;
-    try{stopEleven()}catch(e){}
     try{ws?.close(1000,'Call ended')}catch(e){}
     try{processor?.disconnect();source?.disconnect();silentGain?.disconnect()}catch(e){}
     playbackSources.forEach(s=>{try{s.stop()}catch(e){}}); playbackSources=[];
@@ -716,7 +659,7 @@ async function startRealtimeCall(character){
           source=audioCtx.createMediaStreamSource(stream); processor=audioCtx.createScriptProcessor(4096,1,1);
           silentGain=audioCtx.createGain(); silentGain.gain.value=0;
           processor.onaudioprocess=(e)=>{
-            if(muted||closed||elevenBusy||ws?.readyState!==WebSocket.OPEN)return;
+            if(muted||closed||ws?.readyState!==WebSocket.OPEN)return;
             const input=e.inputBuffer.getChannelData(0);
             const targetRate=16000, ratio=audioCtx.sampleRate/targetRate;
             const outLength=Math.max(1,Math.floor(input.length/ratio)); const pcm=new Int16Array(outLength);
@@ -728,11 +671,11 @@ async function startRealtimeCall(character){
         const content=packet.serverContent;
         if(content){
           if(content.inputTranscription?.text){caption.textContent='أنت: '+content.inputTranscription.text;setStatus('بسمعك…');}
-          if(content.outputTranscription?.text){turnText+=content.outputTranscription.text;caption.textContent=useEleven?turnText:content.outputTranscription.text;setStatus('برد عليك…');}
+          if(content.outputTranscription?.text){caption.textContent=content.outputTranscription.text;setStatus('برد عليك…');}
           const parts=content.modelTurn?.parts||[];
-          if(!useEleven)for(const part of parts){if(part.inlineData?.data && String(part.inlineData.mimeType||'').includes('audio'))await playPcm(part.inlineData.data,24000);}
-          if(content.turnComplete){const t=turnText.trim();turnText='';if(useEleven&&t)sayEleven(t);else setStatus('متصل الآن · اتكلم، أنا سامعاك');}
-          if(content.interrupted){turnText='';if(useEleven)stopEleven();playbackSources.forEach(s=>{try{s.stop()}catch(e){}});playbackSources=[];nextPlayTime=audioCtx?.currentTime||0;setStatus('متصل الآن · اتكلم، أنا سامعاك');}
+          for(const part of parts){if(part.inlineData?.data && String(part.inlineData.mimeType||'').includes('audio'))await playPcm(part.inlineData.data,24000);}
+          if(content.turnComplete)setStatus('متصل الآن · اتكلم، أنا سامعاك');
+          if(content.interrupted){playbackSources.forEach(s=>{try{s.stop()}catch(e){}});playbackSources=[];nextPlayTime=audioCtx?.currentTime||0;setStatus('متصل الآن · اتكلم، أنا سامعاك');}
         }
       }catch(err){console.warn('Gemini message parse:',err);}
     };
