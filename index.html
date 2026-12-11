@@ -799,31 +799,115 @@ route();
 </script>
 
 
-<style id="rafiq-neon-chat-overrides">
-:root{--bg:#070018;--surface:#160b31;--surface-2:#24104a;--ink:#fff;--muted:#d2c4ed;--line:#6730a8;--accent:#8b19ff;--on-accent:#fff;color-scheme:dark}
-html,body{background:#070018!important;color:#fff!important}
-#app{background:radial-gradient(ellipse at 50% 30%,#23004c 0%,#0b0021 48%,#050014 100%);}
-.view{min-height:100dvh;max-height:100dvh;gap:0;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-.head{position:sticky;top:0;z-index:20;flex:none;background:rgba(9,0,28,.94);backdrop-filter:blur(18px);border:1px solid #7628c7;border-radius:0 0 24px 24px;padding:10px 8px;box-shadow:0 5px 28px #8b19ff28;gap:7px}
-.head .who b{color:#fff;font-size:18px}.head .who span{color:#d7c5f3}
-.head .icon-btn{border-radius:50px;border-color:#7132bc;background:linear-gradient(145deg,#29104e,#100521);color:#fff;box-shadow:0 0 14px #8d22ff38;min-height:42px;padding:0 10px;font-size:12px}
-.head .portrait-avatar{width:42px;height:42px;flex:none;border:2px solid #b64aff;box-shadow:0 0 15px #9d30ff}
-.chat-holo{height:clamp(190px,28vh,270px);flex:none;margin:10px 0 2px}
-.chat-holo.has-portrait .portrait-stage{height:100%;width:min(100%,380px);border:2px solid #8d39d7;border-radius:28px;overflow:hidden;box-shadow:0 0 22px #8e22ff75,inset 0 0 22px #9a31ff35;background:radial-gradient(circle at 50% 35%,#5b0ca8,#14002c 70%)}
-.chat-holo.has-portrait .portrait-stage img{width:100%;height:100%;object-fit:contain;object-position:center bottom}
-.msgs{gap:12px;padding:12px 4px;scroll-behavior:smooth}
-.msg{max-width:88%;padding:13px 17px;border-radius:22px;border:1px solid #7531b5;background:linear-gradient(145deg,#241044,#130824);color:#fff;box-shadow:0 0 14px #6d20ad20;font-size:16px;line-height:1.7}
-.msg.a{align-self:flex-start;border-end-end-radius:22px;border-end-start-radius:7px}
-.msg.u{align-self:flex-end;border:1px solid #a22cff;background:linear-gradient(135deg,#8a12e9,#4a0a9a);border-end-start-radius:22px;border-end-end-radius:7px}
-.msg.err{color:#ffd0d0;border-color:#d44;background:#2a0718}
-.status{color:#d8c5f4}
-.composer{position:sticky;bottom:0;z-index:15;flex:none;padding:12px 6px calc(12px + env(safe-area-inset-bottom,0px));background:rgba(8,0,24,.96);backdrop-filter:blur(16px);border-top:1px solid #6f2bb4;gap:9px}
-.composer textarea{background:#17082f;border:1px solid #873bd0;border-radius:24px;color:#fff;min-height:50px;box-shadow:inset 0 0 12px #8a2aff1c}
-.composer textarea::placeholder{color:#c9b2e8}
-.send,.mic{background:radial-gradient(circle at 35% 25%,#c58bff,#7b12ed 60%,#3c087f);box-shadow:0 0 18px #a62aff85;border:1px solid #d29aff}
-.send{width:50px;height:50px}.mic{width:62px;height:62px}
-.note{color:#9f83c8;text-align:center}
-@media(max-width:420px){.head{gap:5px;padding-inline:6px}.head .icon-btn{padding:0 8px;font-size:11px;min-height:38px}.head .who span{font-size:11px}.chat-holo{height:clamp(175px,25vh,230px)}.msg{font-size:15px;max-width:91%}}
-</style>
 
+
+<style id="rafiq-reference-redesign">
+
+/* Rafiq AI — reference-inspired neon interface; behavior and existing IDs stay intact */
+:root{
+  --bg:#05030d;--surface:rgba(23,12,43,.88);--surface-2:rgba(43,18,77,.82);
+  --ink:#fffaff;--muted:#c2addb;--line:rgba(187,112,255,.36);
+  --accent:#a900ff;--on-accent:#fff;--live:#ff4edb;
+}
+html,body{background:#05030d!important}
+body{
+ background:
+ radial-gradient(ellipse at 8% 12%,#5b00c455,transparent 28%),
+ radial-gradient(ellipse at 92% 22%,#2600a955,transparent 30%),
+ radial-gradient(ellipse at 50% 110%,#5d00bb55,transparent 42%),
+ #05030d!important;
+}
+body:before{
+ opacity:.32;background-image:radial-gradient(#d9a5ff 1px,transparent 1px);
+ background-size:34px 34px;
+}
+#app{max-width:520px;padding:0 14px}
+.top{padding:20px 4px 13px}
+.brand{font-size:29px;text-shadow:0 0 22px #bd48ff88}
+.sub{color:#d4bce9}
+.top:after{
+ content:"♥";font-size:21px;width:45px;height:45px;border-radius:50%;
+ color:#ff63e8;border-color:#bd68ff;box-shadow:0 0 18px #a600ff88, inset 0 0 16px #a600ff44;
+}
+.hero{
+ min-height:245px;border:1px solid #a849ff66;border-radius:26px;margin:3px 0 15px;
+ background:linear-gradient(145deg,#21064d99,#080516dd 68%);
+ box-shadow:0 0 28px #8400ff33,inset 0 0 32px #7a22ff22;
+}
+.hero:after{
+ content:"";position:absolute;inset:12px;border-radius:20px;pointer-events:none;
+ border:1px solid #b86aff38;box-shadow:0 0 24px #9b28ff22;
+}
+.hero .holo-orb{width:126px;height:126px;margin:0 auto 14px;box-shadow:0 0 18px #52aaff,0 0 55px #8b20ffcc}
+.hero-title{font-size:23px;text-shadow:0 0 16px #bd68ff}
+.hero-desc{color:#d0b8eb}
+.section-head{margin:10px 4px 12px}
+.section-head b{font-size:18px}
+.list{gap:12px;padding-bottom:16px}
+.card{
+ min-height:205px;display:flex;flex-direction:column;justify-content:flex-start;gap:7px;
+ padding:9px 9px 12px;border-radius:21px;text-align:center;
+ background:linear-gradient(160deg,rgba(38,14,74,.96),rgba(9,6,22,.98));
+ border:1px solid #a94cff88;box-shadow:0 0 18px #8e22ff25,inset 0 0 18px #7b27ff18;
+}
+.card .portrait-avatar{
+ width:100%;height:135px;border-radius:15px;overflow:hidden;border:1px solid #bb72ff88;
+ box-shadow:0 0 17px #8c27ff66;
+}
+.card .portrait-avatar img{width:100%;height:100%;object-fit:cover;display:block}
+.card .avatar:not(.portrait-avatar){width:100%;height:135px;border-radius:15px}
+.card .meta{width:100%;flex:none}
+.card .nm{font-size:17px;color:#fff}
+.card .rl{font-size:12px;color:#d4b6f4}
+.card .pv{display:none}
+.card:after{content:"➜";position:absolute;bottom:10px;inset-inline-end:12px;color:#fff;background:linear-gradient(145deg,#d04dff,#7200e9);border-radius:50%;width:25px;height:25px;display:grid;place-items:center;box-shadow:0 0 15px #b52cff}
+.foot{color:#a995bd}
+.head{
+ padding:10px 0;gap:7px;border-bottom:1px solid #b45aff44;
+ background:linear-gradient(90deg,transparent,#27094c66,transparent);
+}
+.head .icon-btn{min-width:38px;padding:0 8px;border-radius:50%;height:40px;font-size:0}
+.head .icon-btn:before{font-size:17px}
+.head .icon-btn[aria-label="رجوع"]:before{content:"←"}
+#voiceBtn{font-size:0}
+#voiceBtn:before{content:"◖";font-size:22px}
+#callBtn{font-size:0}
+#callBtn:before{content:"☎";font-size:18px}
+#clearBtn{font-size:0}
+#clearBtn:before{content:"⋮";font-size:24px}
+.head .who b{font-size:18px}
+.portrait-avatar img{width:100%;height:100%;object-fit:cover;border-radius:inherit}
+.chat-holo{height:clamp(155px,25vh,235px);flex:none}
+.chat-holo.has-portrait .portrait-stage{
+ width:min(76%,300px);height:100%;max-height:225px;position:relative;border-radius:25px;
+ overflow:hidden;border:1px solid #b45affaa;box-shadow:0 0 18px #a400ff77,0 0 48px #6e00ff55;
+}
+.chat-holo.has-portrait .portrait-stage:after{
+ content:"";position:absolute;inset:8px;border:1px solid #e0aaff66;border-radius:19px;pointer-events:none;
+}
+.chat-holo.has-portrait .portrait-stage img{width:100%;height:100%;object-fit:cover;object-position:center 28%}
+.msg{border-color:#a64cff55;box-shadow:0 0 16px #7200d522}
+.msg.a{background:linear-gradient(145deg,#29134c,#160d2d);border-radius:20px 20px 6px 20px}
+.msg.u{background:linear-gradient(135deg,#8500df,#4e00a8);border-color:#d28aff88;border-radius:20px 20px 20px 6px}
+.composer{border-top:1px solid #b45aff44;padding:11px 0 max(10px,env(safe-area-inset-bottom))}
+.composer textarea{background:#10091f;border-color:#a84cff77;border-radius:17px}
+.send,.mic{background:radial-gradient(circle at 35% 25%,#eeaaff,#a000ff 52%,#4b00b8);box-shadow:0 0 16px #b300ff99,0 0 32px #6e00ff66}
+.send{width:49px;height:49px}
+.mic{width:62px;height:62px}
+.status{color:#d8b6ff}
+.call-overlay{background:radial-gradient(circle at 50% 35%,#3d0877,#10051f 60%,#05030d)}
+@media(max-width:390px){
+ #app{padding:0 11px}
+ .hero{min-height:215px}
+ .card{min-height:184px;padding:8px}
+ .card .portrait-avatar,.card .avatar:not(.portrait-avatar){height:118px}
+ .head{gap:4px}
+ .head .icon-btn{min-width:33px;height:36px}
+}
+@media(min-width:700px){
+ #app{max-width:560px}
+ .list{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+
+</style>
 </body></html>
