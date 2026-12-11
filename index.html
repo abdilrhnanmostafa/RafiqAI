@@ -187,6 +187,40 @@ body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.25;ba
 .call-avatar{position:relative;width:150px;height:150px;border-radius:50%;font-size:0;background:radial-gradient(circle at 34% 26%,#fff 0 2%,#b8efff 5%,#627cff 15%,#120d31 38%,#080610 54%,#812de0 72%,#f08bff 82%,#241044 90%);box-shadow:0 0 0 12px #ffffff0b,0 0 28px #80caffaa,0 0 90px #963cffaa,inset -12px -16px 28px #090512;animation:orbFloat 4s ease-in-out infinite}
 .call-avatar:before{content:"";position:absolute;inset:-12px;border:1px solid #d8b7ff99;border-radius:50%;box-shadow:0 0 24px #9f5cff77;animation:orbRing 12s linear infinite}.call-avatar:after{content:"";position:absolute;inset:20%;border-radius:50%;background:linear-gradient(135deg,#fff8,transparent 42%,#b36cff55);filter:blur(8px)}
 .call-name{font:600 25px var(--font-display)}.call-action{background:#ffffff17;border-color:#ffffff30;backdrop-filter:blur(10px)}.call-action.end{background:linear-gradient(145deg,#ff6688,#c82958);box-shadow:0 0 28px #ff426677}
+/* Mobile viewport polish + truly edge-to-edge voice call */
+html,body{width:100%;max-width:100%;overflow-x:hidden}
+body{overscroll-behavior:none}
+#app{width:100%;max-width:620px;min-width:0;margin-inline:auto}
+.view{width:100%;min-width:0}
+.call-overlay{
+  position:fixed!important;inset:0!important;
+  width:100vw!important;max-width:none!important;height:100vh!important;height:100dvh!important;
+  min-width:100vw!important;margin:0!important;box-sizing:border-box!important;
+  z-index:2147483000!important;overflow:hidden;
+  padding-top:max(22px,env(safe-area-inset-top));
+  padding-bottom:max(24px,env(safe-area-inset-bottom));
+  padding-left:max(20px,env(safe-area-inset-left));
+  padding-right:max(20px,env(safe-area-inset-right));
+}
+body.rafiq-call-open{overflow:hidden!important}
+body.rafiq-call-open #app{visibility:hidden!important;pointer-events:none!important}
+.call-top,.call-person,.call-actions{width:min(100%,560px)}
+.call-person{flex:1;justify-content:center;min-height:0}
+.call-caption{width:min(100%,520px)}
+.call-actions{flex:none;padding-bottom:max(12px,env(safe-area-inset-bottom))}
+.call-action{touch-action:manipulation}
+@media(max-width:480px){
+  #app{padding-left:14px;padding-right:14px}
+  .top{padding-top:18px}
+  .hero{min-height:250px}
+  .list{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .call-avatar{width:clamp(128px,38vw,158px);height:clamp(128px,38vw,158px)}
+  .call-name{font-size:26px}
+  .call-status{font-size:14px}
+  .call-wave{gap:4px;max-width:100%;transform:scale(.9)}
+  .call-wave i{width:4px}
+}
+
 @media(max-width:390px){#app{padding:0 13px}.hero{min-height:270px}.holo-orb{width:150px;height:150px}.hero-title{font-size:22px}.card{padding:10px 8px;gap:8px}.avatar{width:43px;height:43px}.card .nm{font-size:14px}.head{gap:5px}.icon-btn{padding:0 7px;font-size:11px}}
 @media(min-height:850px){.hero{min-height:340px}.holo-orb{width:190px;height:190px}}
 @media(prefers-reduced-motion:reduce){.holo-orb,.holo-orb:before,.call-avatar,.call-avatar:before{animation:none}}
@@ -251,7 +285,15 @@ function cleanup(){
   try { window.speechSynthesis && speechSynthesis.cancel(); } catch (e) {}
 }
 function arVoice(){
-  try { const vs=speechSynthesis.getVoices(); return vs.find(v=>/^ar-EG/i.test(v.lang)) || vs.find(v=>/^ar/i.test(v.lang)) || null; } catch (e) { return null; }
+  try {
+    const vs=speechSynthesis.getVoices();
+    const saved=localStorage.getItem('rafiq.voice.name');
+    if(saved){const chosen=vs.find(v=>v.name===saved);if(chosen)return chosen;}
+    return vs.find(v=>/^ar[-_]EG/i.test(v.lang))
+      || vs.find(v=>/egypt|masr|مصر/i.test(v.name+' '+v.lang))
+      || vs.find(v=>/^ar/i.test(v.lang))
+      || null;
+  } catch (e) { return null; }
 }
 const hasTTS = () => { try { return 'speechSynthesis' in window && typeof SpeechSynthesisUtterance === 'function'; } catch (e) { return false; } };
 
@@ -276,7 +318,7 @@ function speak(text, afterIdle){
   try {
     speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(text.replace(/[*_#`]/g, ''));
-    u.voice=v; u.lang=v.lang||'ar-EG'; u.rate=Number(localStorage.getItem('rafiq.voice.rate')||0.92); u.pitch=1.06;
+    u.voice=v; u.lang=v.lang||'ar-EG'; u.rate=Number(localStorage.getItem('rafiq.voice.rate')||0.88); u.pitch=0.94;
     u.onstart = () => { speaking = true; setStatus('speaking'); updateMic(); };
     const done = () => { speaking = false; updateMic(); setStatus(afterIdle()); };
     u.onend = done; u.onerror = done;
@@ -511,10 +553,10 @@ function renderAuth(){
  submit.onclick=async()=>{if(authBusy)return;const n=name.value.trim(),e=email.value.trim(),pw=pass.value;if(!e||!pw||(authMode==='signup'&&(!n||pw!==confirm.value))){status.textContent='راجع البيانات وتأكد من تطابق كلمتي المرور.';return;}if(pw.length<6){status.textContent='كلمة المرور يجب ألا تقل عن 6 أحرف.';return;}authBusy=true;submit.disabled=true;status.textContent='جارٍ الاتصال…';try{if(authMode==='signup'){const d=await authCall('signup',{email:e,password:pw,data:{display_name:n,full_name:n}});if(d.access_token){saveAuth(d);location.hash='';route();}else status.textContent='تم إنشاء الحساب. راجع بريدك لتأكيده ثم سجّل الدخول.';}else{const d=await authCall('token?grant_type=password',{email:e,password:pw});saveAuth(d);location.hash='';route();}}catch(err){status.textContent=err.message;}finally{authBusy=false;submit.disabled=false;}};
  toggle.onclick=()=>{authMode=authMode==='login'?'signup':'login';renderAuth();};app.replaceChildren(h('div',{class:'view auth-view'},card));
 }
-function renderSettings(){cleanup();const nm=h('input',{class:'auth-input',value:userName()}),status=h('p',{class:'auth-status'}),rate=h('input',{class:'auth-input',type:'range',min:'0.8',max:'1.1',step:'0.05',value:localStorage.getItem('rafiq.voice.rate')||'0.92'}),voice=h('button',{class:'icon-btn'},'تجربة الصوت المصري'),toggle=h('button',{class:'icon-btn'},speakOn?'الصوت يعمل':'الصوت متوقف');
+function renderSettings(){cleanup();const nm=h('input',{class:'auth-input',value:userName()}),status=h('p',{class:'auth-status'}),rate=h('input',{class:'auth-input',type:'range',min:'0.8',max:'1.1',step:'0.05',value:localStorage.getItem('rafiq.voice.rate')||'0.88'}),voice=h('button',{class:'icon-btn'},'تجربة الصوت المصري'),toggle=h('button',{class:'icon-btn'},speakOn?'الصوت يعمل':'الصوت متوقف');
  const section=(t,...nodes)=>h('section',{class:'settings-section'},h('h3',{},t),...nodes);const save=h('button',{class:'auth-submit'},'حفظ الاسم');save.onclick=async()=>{const n=nm.value.trim();if(!n){status.textContent='اكتب اسمًا صحيحًا.';return;}try{const r=await fetch(SUPABASE_URL+'/auth/v1/user',{method:'PUT',headers:authHeaders(),body:JSON.stringify({data:{...(currentUser?.user_metadata||{}),display_name:n,full_name:n}})});const d=await r.json();if(!r.ok)throw Error(d.message||'تعذر حفظ الاسم');currentUser=d;status.textContent='تم حفظ الاسم بنجاح.';}catch(e){status.textContent=e.message;}};
  toggle.onclick=()=>{speakOn=!speakOn;localStorage.setItem('rafiq.speak',speakOn?'1':'0');toggle.textContent=speakOn?'الصوت يعمل':'الصوت متوقف';};rate.oninput=()=>localStorage.setItem('rafiq.voice.rate',rate.value);
- voice.onclick=()=>{const v=arVoice();if(!v){status.textContent='لا يوجد صوت عربي مثبت على الجهاز. فعّل صوت العربية من إعدادات تحويل النص إلى كلام.';return;}const u=new SpeechSynthesisUtterance('أهلًا بيك، أنا رفيق. مبسوطة إني بتكلم معاك النهارده.');u.voice=v;u.lang=v.lang;u.rate=Number(rate.value);u.pitch=1.06;speechSynthesis.cancel();speechSynthesis.speak(u);status.textContent='الصوت: '+v.name+' ('+v.lang+')';};
+ voice.onclick=()=>{const v=arVoice();if(!v){status.textContent='لا يوجد صوت عربي مثبت على الجهاز. فعّل صوت العربية من إعدادات تحويل النص إلى كلام.';return;}const u=new SpeechSynthesisUtterance('أهلًا بيك، أنا رفيق. مبسوطة إني بتكلم معاك النهارده.');u.voice=v;u.lang=v.lang;u.rate=Number(rate.value);u.pitch=0.94;speechSynthesis.cancel();speechSynthesis.speak(u);status.textContent='الصوت: '+v.name+' ('+v.lang+')';};
  const panel=h('div',{class:'settings-panel'},h('div',{class:'settings-heading'},h('button',{class:'icon-btn',onclick:()=>location.hash=''},'رجوع'),h('h2',{},'الإعدادات')),section('الحساب',h('p',{},currentUser?.email||''),h('label',{class:'auth-label'},'الاسم الظاهر',nm),save),section('الصوت المصري',h('p',{},'يتم اختيار العربية المصرية أولًا إذا كانت متاحة في أصوات جهازك.'),h('label',{class:'auth-label'},'سرعة الكلام',rate),toggle,voice),section('معلومات المطور',h('b',{},'المهندس عبدالرحمن مصطفى عبدالرسول'),h('a',{href:'https://www.facebook.com/share/1E3HjPnBDx/',target:'_blank',rel:'noopener'},'Facebook ↗'),h('a',{href:'https://abdilrhnanmostafa.github.io/abdilrhman/',target:'_blank',rel:'noopener'},'Portfolio ↗')),status,h('button',{class:'logout-btn',onclick:signOut},'تسجيل الخروج'));app.replaceChildren(h('div',{class:'view settings-view'},panel));
 }
 
@@ -545,6 +587,7 @@ async function startRealtimeCall(character){
   const endBtn=h('button',{class:'call-action end',type:'button','aria-label':'إنهاء المكالمة'},'📞');
   const remoteAudio=h('audio',{autoplay:'',playsinline:''});
   overlay.append(top,person,h('div',{class:'call-actions'},muteBtn,endBtn),remoteAudio);
+  document.body.classList.add('rafiq-call-open');
   document.body.append(overlay);
 
   let stream=null, ws=null, audioCtx=null, source=null, processor=null, muted=false, closed=false;
@@ -558,7 +601,7 @@ async function startRealtimeCall(character){
     playbackSources.forEach(s=>{try{s.stop()}catch(e){}}); playbackSources=[];
     stream?.getTracks().forEach(t=>t.stop());
     try{audioCtx?.close()}catch(e){}
-    overlay.remove(); if(activeRealtimeCall===callState)activeRealtimeCall=null;
+    overlay.remove(); document.body.classList.remove('rafiq-call-open'); if(activeRealtimeCall===callState)activeRealtimeCall=null;
   }
   top.querySelector('button').addEventListener('click',cleanup);
   endBtn.addEventListener('click',cleanup);
@@ -600,7 +643,7 @@ async function startRealtimeCall(character){
     const model='gemini-2.5-flash-native-audio-preview-12-2025';
     ws=new WebSocket(`wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1alpha.GenerativeService.BidiGenerateContentConstrained?access_token=${encodeURIComponent(ephemeralToken)}`);
     ws.onopen=()=>{
-      const persona=`${character.persona}\n\n${RULES}\nأنت في مكالمة صوتية مباشرة. تحدث باللهجة المصرية العربية بصوت طبيعي وودود، بجمل قصيرة وواضحة. ابدأ بتحية مناسبة باسمك ${character.name}. استمع للمستخدم ورد عليه صوتيًا.`;
+      const persona=`${character.persona}\n\n${RULES}\nأنت في مكالمة صوتية مباشرة. تحدث باللهجة المصرية الطبيعية بصوت أنثوي رقيق ودافئ وهادئ، مخارج الحروف واضحة، طبقة صوت منخفضة إلى متوسطة، سرعة مريحة وبطيئة قليلًا، ونبرة حنونة وودودة. تجنبي الحدة والصراخ والمبالغة والطبقة المعدنية أو الآلية. استخدمي تعبيرات مصرية بسيطة وتحدثي بجمل قصيرة وواضحة مع وقفات طبيعية. ابدئي بتحية مناسبة باسمك ${character.name}. استمعي للمستخدم وردي عليه صوتيًا.`;
       ws.send(JSON.stringify({setup:{model:`models/${model}`,generationConfig:{responseModalities:['AUDIO'],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:'Aoede'}}}},systemInstruction:{parts:[{text:persona}]},inputAudioTranscription:{},outputAudioTranscription:{}}}));
       setStatus('جارٍ الاتصال بـ '+character.name+'…');
     };
